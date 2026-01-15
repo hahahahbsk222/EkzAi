@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Private Chat</title>
+
+<style>
+:root {
+  --bg: #0b0615;
+  --card: #160c2b;
+  --accent: #9b5cff;
+  --accent-soft: #c7a6ff;
+  --text: #ffffff;
+  --muted: #a89cc8;
+}
+
+* {
+  box-sizing: border-box;
+  font-family: "Segoe UI", sans-serif;
+}
+
+body {
+  margin: 0;
+  background: radial-gradient(circle at top, #1e0f3f, #090412);
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chat-app {
+  width: 100%;
+  max-width: 420px;
+  height: 100vh;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.header {
+  position: relative;
+  padding: 16px;
+  background: linear-gradient(135deg, #3b1b7a, #1a0c33);
+  text-align: center;
+  color: var(--text);
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+
+.back-btn {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(255,255,255,0.1);
+  border: none;
+  color: white;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.chat-box {
+  flex: 1;
+  padding: 14px;
+  overflow-y: auto;
+}
+
+.msg {
+  max-width: 80%;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.msg .name {
+  font-size: 12px;
+  font-weight: 600;
+  color: #b98cff;
+  margin-bottom: 4px;
+}
+
+.user {
+  margin-left: auto;
+  background: linear-gradient(135deg, #7b3fe4, #b07bff);
+  color: white;
+}
+
+.system {
+  background: #1f123d;
+  color: var(--accent-soft);
+}
+
+.input-area {
+  padding: 12px;
+  background: #0f0820;
+  display: flex;
+  gap: 10px;
+}
+
+input {
+  flex: 1;
+  background: #1b0f36;
+  border: 1px solid #3c1b7a;
+  border-radius: 12px;
+  padding: 10px 14px;
+  color: white;
+}
+
+button.send {
+  background: linear-gradient(135deg, #8f4cff, #b98cff);
+  border: none;
+  border-radius: 12px;
+  padding: 0 16px;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+</style>
+</head>
+<body>
+
+<div class="chat-app">
+
+  <div class="header">
+    <button class="back-btn" onclick="window.location.href='dashboard.html'">←</button>
+    PRIVATE CHAT
+  </div>
+
+  <div class="chat-box" id="chat">
+    <div class="msg system">
+      <div class="name">EkzAi</div>
+      <div>Selamat datang. Silakan sampaikan pesan Anda.</div>
+    </div>
+  </div>
+
+  <div class="input-area">
+    <input type="text" id="input" placeholder="Ketik pesan..." />
+    <button class="send" onclick="sendMsg()">Kirim</button>
+  </div>
+
+</div>
+
+<script>
+const GEMINI_API_KEY = "AIzaSyACb2Huj7cCdivdjXmCdvqg1M-WE7l_hVU";
+const BOT_NAME = "EkzAi";
+
+async function sendMsg() {
+  const input = document.getElementById("input");
+  const chat = document.getElementById("chat");
+  const text = input.value.trim();
+  if (!text) return;
+
+  const userMsg = document.createElement("div");
+  userMsg.className = "msg user";
+  userMsg.innerText = text;
+  chat.appendChild(userMsg);
+  chat.scrollTop = chat.scrollHeight;
+  input.value = "";
+
+  const loading = document.createElement("div");
+  loading.className = "msg system";
+  loading.innerHTML = `<div class="name">${BOT_NAME}</div><div>Sedang mengetik...</div>`;
+  chat.appendChild(loading);
+  chat.scrollTop = chat.scrollHeight;
+
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${GEMINI_API_KEY}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text }] }]
+        })
+      }
+    );
+
+    const data = await res.json();
+    loading.remove();
+
+    const reply = document.createElement("div");
+    reply.className = "msg system";
+    reply.innerHTML = `
+      <div class="name">${BOT_NAME}</div>
+      <div>${data.candidates?.[0]?.content?.parts?.[0]?.text || "Tidak ada respon."}</div>
+    `;
+    chat.appendChild(reply);
+    chat.scrollTop = chat.scrollHeight;
+
+  } catch (e) {
+    loading.innerHTML = `<div class="name">${BOT_NAME}</div><div>Gagal terhubung.</div>`;
+  }
+}
+</script>
+
+</body>
+</html>
